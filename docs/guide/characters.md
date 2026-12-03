@@ -59,6 +59,14 @@ it is stored, and nothing in a sheet runs. Uninstalling a sheet keeps the
 characters built on it: they open showing their stored values until you
 install it again.
 
+### Sheets for everyone (admin)
+
+An admin can install a sheet for **everyone on the server**: **Install for
+everyone** in **Browse sheets**, or tick **Install for everyone on this server**
+when pasting one. Every account then lists it, marked *for everyone*, so a new
+player can start a character straight away, and only an admin can update or
+remove it. Anyone with their own copy of the same sheet keeps using theirs.
+
 ### Updating a sheet
 
 Every character follows your installed copy of its sheet, so updating the sheet
@@ -98,6 +106,70 @@ fill in the sheet. Edits save as you type.
   saves, hit dice and spellcasting ability, then asks for its skill choices;
   picking a background adds its skills and origin feat. Swap the pick and only
   what it added comes off again.
+- **Notes can be formatted.** Some sheets show a text field's notes with their
+  headings, lists, bold and links drawn, the way Markdown writes them.
+
+### Buttons and questions
+
+A sheet can also carry buttons, and ask you a few questions at once.
+
+- **A button** makes several changes in one press - a long rest that clears
+  every counter it recovers and puts hit points back to their maximum. Some ask
+  you to confirm first. What a button writes is saved like an edit of your own,
+  so anything it changed can be typed over afterwards.
+- **A prompt** is a window of questions whose answers the sheet writes down: a
+  level gained asks for hit points, then an ability increase or a feat picked
+  from the catalog. A pick can open one, and so can a button or a box you tick.
+  A sheet can also open one by itself when you open your character, such as a
+  new character's first level.
+  A short prompt shows everything on one page; a long one comes a page at a
+  time, with **Back** and **Next**. Next waits until the page is answered, and
+  Back keeps what you answered.
+- **A field can react to being changed by hand** - tick Concentrating and the
+  sheet asks which spell. For a field you type in, it waits until you stop
+  typing. Changes the sheet makes itself, through a button or a prompt, do not
+  set these off.
+
+A prompt can always be put off with **Choose later**. One that a pick opened is
+then listed above the sheet under **Choices to make**, to open again or
+dismiss; one a button opened is simply closed, since the button opens it again.
+What a prompt added because of a pick comes off again when you change that
+pick, like the pick's own additions.
+
+Some pages can be put off on their own: **Skip, choose later** finishes the
+rest of the prompt and lists that page's question under **Choices to make** - a
+level's subclass may have to be chosen now while its feat waits, say. Going
+back to a page you skipped asks it again. When one prompt leads straight to
+another, **Back** on the second one's first page takes the first back - what it
+wrote comes off the sheet - and opens it again with your answers.
+
+A list of catalog entries in a prompt follows your answers as you give them: a
+feat that needs another one shows once you tick that one, and goes if you
+untick it again. Some questions let you tick several entries at once, and say
+how many are left to pick.
+
+Which buttons and prompts exist is up to the sheet; a sheet without any works
+as before.
+
+### Notes that depend on the entry
+
+What you note against a catalog entry can depend on the entry. An **Attuned** box
+can show only on the magic items that need attunement, and stop you ticking another
+once you're at the limit. A sheet can also draw a line of its own for each entry you
+hold, such as an attack for each magic weapon you have equipped, and fill in an
+entry's notes when you add it, such as a wand's charges.
+
+Some lists have columns the sheet fills in for you, such as what each level gave.
+You can't type in those, but the rest of the row is still yours.
+
+### Putting a list in your own order
+
+Some sheets let you put a list in your own order - your attacks, say, with
+your favourite weapon first. Drag a row by the handle beside it, or focus the
+handle and use the arrow keys. Something new, such as a weapon you just added,
+starts at the top. Renaming a row keeps it where it is, and a row the sheet is
+not showing for now, such as an attack you only get at a higher level, is back
+in its place when it shows again.
 
 ### You can set any value
 
@@ -219,7 +291,8 @@ player's **past characters**.
 ## Content packs and rulesets
 
 Fields like a class or a spell list open a **catalog** you can search and
-filter. A character **references** an entry rather than copying it, so an
+filter. Some sheets add a short note beside each entry - a weapon's damage, a
+feat's prerequisite - so you can compare them before opening one. A character **references** an entry rather than copying it, so an
 erratum reaches every character that chose it. Anything the catalog lacks can be
 added by hand with **Add custom**.
 
@@ -248,6 +321,10 @@ Getting content into a ruleset:
 
 Deleting an entry never damages a character: the sheet shows it as missing, and
 it reads correctly again if the entry comes back.
+
+Link a pack to a library system and it also fills that system's
+[Compendium](/guide/compendium) tab, where its content can be read and searched
+outside any character.
 
 ::: tip Installing packs by hand
 An admin can also copy a pack's directory into `character-content/` inside the

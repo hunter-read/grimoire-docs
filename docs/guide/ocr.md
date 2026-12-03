@@ -56,6 +56,8 @@ environment:
   - OCR_LANGUAGES=eng+deu+fra   # English, German, French
 ```
 
+A comma, semicolon or space between codes is read as `+`. When OCR starts, the log names any language listed here that has no data file installed.
+
 Listing multiple languages lets a single page be recognised in any of them, which is useful for mixed-language books. Adding languages you don't need slows OCR down slightly, so keep the list to what you actually have.
 
 ### 2. Provide the language data files
@@ -126,6 +128,14 @@ For large scanned collections, two settings control how fast the OCR queue drain
 - **`OCR_DPI`** (default `150`) — how sharp pages are rendered before reading. Lower is faster and lighter; higher can improve results on faint or low-quality scans.
 
 See [Environment Variables → OCR](/configuration/env-vars#ocr) for the full list of OCR settings.
+
+## Books OCR can't read
+
+A book whose every sampled page fails - usually a PDF that can't be rendered at all - is tried on three runs in a row, then badged **OCR failed** and left out of the queue. Any pages that carry their own text stay searchable. **Re-OCR…** tries it again, and so does restarting with a different `OCR_LANGUAGES`.
+
+A book none of whose languages are installed isn't marked as failed. It stays queued and is read on the next run once the language data is added.
+
+A book that reads fine but holds no text at all is logged as having none. The scan is usually too coarse to read, which **Re-OCR…** at a higher DPI may fix.
 
 ## Pages that get skipped
 

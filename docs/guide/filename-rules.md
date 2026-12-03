@@ -38,6 +38,7 @@ Plain text has to appear in the filename as written (case and the width of space
 
 - **`{*}`** lets a pattern pick out the title without describing the rest of the name. A pattern with `{*}` can read titles but can't rename files.
 - **`< ... >`** marks an optional part: `{title}< (v{version})>` matches `Crystallica.pdf` and `Crystallica (v2).pdf`. When renaming, an optional part is dropped if a field inside it is empty.
+- **`{field:N}`** caps a field at N characters (1-255) when renaming: `{title:80}` keeps a long title from making the filename, or its path, too long. Reading ignores the cap, so a title read from a cut name is the cut title. Any field but `{*}` can take one.
 
 A pattern holds at most 20 fields, `{*}` included.
 

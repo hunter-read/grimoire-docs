@@ -39,6 +39,10 @@ Thumbnails and rendered pages are excluded too, since both regenerate on demand.
 restore, the first view of a book or map is a little slower while they rebuild. Nothing is
 lost.
 
+A file that can't be opened (deleted mid-backup, or not readable by Grimoire) is left out and
+named in the log. A file that fails partway through being copied stops the backup instead, so
+an archive never holds a cut-off copy that a restore would put back damaged.
+
 ## Please do not rely on these alone
 
 Backups are written to the same machine Grimoire runs on. A failed disk, a ransomware

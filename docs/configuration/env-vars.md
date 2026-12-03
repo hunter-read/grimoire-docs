@@ -30,7 +30,7 @@ On/off settings take `true`, `1`, `yes` or `on` for on and `false`, `0`, `no` or
 | `VALKEY_URL` | _none_ | Redis-compatible cache URL (e.g. `redis://:<password>@valkey:6379/0`). Holds rendered page and map images, sign-in rate-limit and lockout counters, OIDC sign-in state and scan status; falls back to the disk cache and per-worker memory when unset. Give Valkey a password (`--requirepass`) and put it in the URL; it is redacted from the logs. See [Security](/configuration/security). |
 | `OPDS_ENABLED` | `false` | Set to `true` to enable the OPDS catalog. |
 | `MCP_ENABLED` | `false` | Set to `true` to serve the MCP endpoint at `/mcp`, so AI assistants such as Claude Code can use your library. It authenticates with API keys, so `API_KEYS_ENABLED` must stay on. See [MCP](/guide/mcp). |
-| `MCP_OAUTH_ENABLED` | `false` | Set to `true` to let hosted MCP clients such as claude.ai sign each user in with OAuth instead of a pasted key. Needs `MCP_ENABLED`, `API_KEYS_ENABLED` and an `https://` `BASE_URL`; with `http://` it stays off and logs why. Each approval is an API key row the user can see and revoke. |
+| `MCP_OAUTH_ENABLED` | `false` | Set to `true` to let hosted MCP clients such as claude.ai sign each user in with OAuth instead of a pasted key. Needs `MCP_ENABLED`, `API_KEYS_ENABLED` and an `https://` `BASE_URL`; with `http://` it stays off and logs why. Each approval is an API key row the user can see and revoke. See [Sign in with OAuth](/guide/mcp#sign-in-with-oauth). |
 | `MCP_OAUTH_REDIRECT_HOSTS` | _none_ | Host names (comma-separated, e.g. `claude.ai`) a client's redirect address must use, checked when it registers and again on every sign-in, so narrowing the list stops clients registered earlier too. Unset allows any `https://` address, and `http://` on loopback. |
 | `MCP_ALLOWED_HOSTS` | _none_ | Extra host names `/mcp` answers under, comma-separated (`nas.lan`, `192.168.1.20:9481`; a bare name allows any port). Loopback and `BASE_URL`'s host are always allowed. Set it when an assistant reaches Grimoire at another address, such as a LAN IP. |
 | `API_DOCS` | `signed-in` | Who may open `/api/docs`, `/api/redoc` and `/api/openapi.json`: `signed-in`, `public`, or `off`. |
@@ -45,12 +45,14 @@ Grimoire Codex DB is off and hidden unless `GRIMOIRE_CODEX_DB_API_TOKEN` is set.
 | `GRIMOIRE_CODEX_DB_API_TOKEN` | A `cdx_…` token from a Grimoire Codex DB account (**Account → API tokens**). Turns Grimoire Codex DB on; without it nothing about Grimoire Codex DB is shown. Every request uses it, and records sent are credited to its account. Never stored or shown by Grimoire. |
 | `GRIMOIRE_CODEX_DB_URL` | The Grimoire Codex DB address, for a self-hosted Grimoire Codex DB. Defaults to `https://db.grimoirecodex.org`. |
 | `GRIMOIRE_CODEX_DB_SEND_HASHES` | `true` or `false`. Whether book lookups and submissions include the file's SHA-256. Off by default; `true` is recommended for exact matches. |
+| `GRIMOIRE_CODEX_DB_SYNC_COLLECTION` | `true` or `false`. Whether linked books and systems are marked as owned in the token account's Grimoire Codex DB collection. Off by default. |
 
 ## Add-ons
 
 | Variable | Description |
 |---|---|
 | `ADDON_INDEX_CREDENTIALS` | Access tokens for [private add-on sources](/guide/addons#using-a-private-repository), as JSON mapping an index URL to a token, or to `{"token": "...", "header": "PRIVATE-TOKEN"}` for a host that wants another header. A token is sent only to files inside its source. A source set here shows its token read-only in **Settings → Add-ons**; others can still be given one there. Example: `ADDON_INDEX_CREDENTIALS='{"https://raw.githubusercontent.com/our-table/packs/main/index.json": "github_pat_..."}'` |
+| `DISABLE_EXTERNAL_ADD_ON_INSTALL` | `true` or `false` (default). When `true`, Grimoire never fetches anything from a community repository: the **Browse** tabs disappear and the catalogue endpoints refuse. Writing templates in the app, uploading a `.md` and pasting a theme still work. |
 
 ## Backups
 
@@ -70,12 +72,23 @@ Backups cover the database and the files you uploaded through Grimoire, but **no
 | Variable | Description |
 |---|---|
 | `DISABLE_FOLDER_CATEGORY_INFERENCE` | `true` or `false`. When set, pins folder-name category inference on or off, overriding the in-app toggle (which is shown read-only). When `true`, books are not auto-assigned a category from their folder names and fall back to `uncategorized`. Leave unset to control it from **Settings → Library → Files & folders**. To disable inference for a single game system only, drop an empty `.no-auto-category` file at that system's folder root. |
+| `BOOK_FOLDER_MEDIA_IN_GALLERIES` | `true` or `false`. When set, pins whether maps, tokens and audio kept in folders under `books/` and `armory/` also show in the Maps, Tokens and Audio galleries, overriding the in-app toggle (which is shown read-only). Off by default. Leave unset to control it from **Settings → Library → Files & folders**. See [Maps, tokens and audio kept with your books](/guide/library-structure#maps-tokens-and-audio-kept-with-your-books). |
 | `LIBRARY_WATCH` | `true` or `false`. Pins whether Grimoire [watches the library for changes](/guide/library-structure#watching-for-changes) and rescans by itself, overriding the toggle in **Settings → Library → Scanning** (shown read-only). Unset, the toggle applies, and it is on by default. |
 | `LIBRARY_WATCH_MODE` | `auto`, `events`, or `poll`: how changes are noticed. `events` uses the operating system's file notifications - instant, but they only cover changes made on the machine Grimoire runs on. `poll` looks through the library every `LIBRARY_WATCH_POLL_INTERVAL` seconds and works on any network share. `auto` (the default) polls on NFS, SMB/CIFS and FUSE mounts and uses events elsewhere. |
 | `LIBRARY_WATCH_DELAY` | Default `10`. Seconds the library has to stay quiet after a change before it is scanned, so a folder still being copied is scanned once, when it is done. A library that never goes quiet is still scanned five minutes after the first change. |
 | `LIBRARY_WATCH_POLL_INTERVAL` | Default `120`, minimum `5`. In poll mode, seconds between checks. Each check lists every folder and reads every file's size and date, so raise it for a large library on a slow share. |
+| `STARTUP_SCAN` | Default `true`. Set to `false` to skip the library scan that runs every time Grimoire starts. New files are still picked up while the library is [watched for changes](/guide/library-structure#watching-for-changes), or by a manual or scheduled rescan. Queued OCR and model previews wait for the next scan. |
 | `MAX_IMAGE_PIXELS` | Unset by default. Raises the size limit above which an image is refused as a possible decompression bomb. Pillow warns above this many pixels and refuses above twice it. Its own default (warn at ~89 MP, refuse at ~179 MP) is sized for untrusted uploads, so a very large scanned battlemap - 60x60in at 300 DPI is 324 MP - is indexed with no thumbnail. Set it only if you have images that large and trust where they came from, e.g. `400000000`. Values below `1000000` are raised to it; `0`, a negative number, or anything unparseable counts as unset. See [Performance → Very large images](/configuration/performance#very-large-images). |
 | `FFMPEG_BINARY` | Default `/usr/local/bin/ffmpeg`. The `ffmpeg` used to grab a frame from video maps for their thumbnails. The image ships its own; set this only when running from source, to point at a system `ffmpeg`. |
+
+## Page rendering
+
+| Variable | Default | Description |
+|---|---|---|
+| `RENDER_WORKERS` | `1` | Number of processes that render PDF, EPUB and DjVu pages. A file that crashes the PDF library fails that one page instead of stopping Grimoire. More than one renders different books in parallel on multi-core hosts. `0` renders inside the app process, which saves memory but loses the crash protection, and makes renders take turns with the rest of Grimoire so that it keeps answering. See [Performance → Page rendering](/configuration/performance#page-rendering). |
+| `RENDER_QUEUE_LIMIT` | `16` | How many pages and zoom tiles may be rendering or waiting to render at once. Past it, a page that isn't rendered yet is answered "busy, try again shortly" and the reader asks again a moment later. Pages already rendered are never refused. |
+| `PAGE_CACHE_MAX_MB` | `2048` | Size ceiling for the rendered-page cache on disk at `DATA_PATH/page_cache`, trimmed oldest-first at startup and after each library scan. `0` lets it grow without bound. |
+| `PAGE_CACHE_TTL` | `604800` | Seconds a rendered page stays in the Valkey cache (default 7 days). `0` means no expiry. Ignored when `VALKEY_URL` is unset. |
 
 ## Memory
 
@@ -94,10 +107,11 @@ Image-only PDFs (scanned books with no embedded text) can be run through the bun
 | Variable | Default | Description |
 |---|---|---|
 | `OCR_ENABLED` | `true` | Set to `false` to disable OCR of image-only PDFs even on the OCR-capable image. Automatically off on `-slim` images (which omit Tesseract). |
-| `OCR_LANGUAGES` | `eng` | `+`-joined Tesseract language codes, e.g. `eng` or `eng+deu+fra`. Extra languages require their `.traineddata` files to be present in the image's tessdata directory. |
+| `OCR_LANGUAGES` | `eng` | `+`-joined Tesseract language codes, e.g. `eng` or `eng+deu+fra` (commas, semicolons and spaces also work as separators). Extra languages require their `.traineddata` files to be present in the image's tessdata directory. |
 | `OCR_CONCURRENCY` | `1` | Number of scanned books OCR'd in parallel by the background OCR worker. Raise on multi-core hosts with spare CPU/RAM; keep at `1` on small devices. Set to `0` to turn OCR off entirely (same effect as `OCR_ENABLED=false`) — a runtime off switch for hosts hitting repeated OCR errors or out-of-memory kills. |
 | `OCR_DPI` | `150` | Resolution (clamped 72–600) scanned pages are rasterized at before OCR. Higher improves recognition on faint scans but is slower and uses more memory per page; lower is faster and lighter. |
 | `OCR_MIN_TEXT_COVERAGE` | `0.5` | The share of a PDF's pages (0–1) its own text must cover before Grimoire treats it as a text book. Below it, the book is read with OCR as a scan carrying a few text pages - after a sample of its picture-only pages rules out a map pack or art book. `0` only reads books with no text at all. See [Scans with a few pages of text](/guide/ocr#scans-with-a-few-pages-of-text). |
+| `OCR_MIN_PAGE_CHARS` | `100` | How many characters a page must carry before it counts as a page of text for `OCR_MIN_TEXT_COVERAGE`, so a scan with only a running header on each page is still read with OCR. `0` counts any text at all. |
 | `OCR_PAGE_TIMEOUT` | `120` | Seconds a single page may take to OCR before it is skipped and the book continues to the next page. Raise it on low-power hardware, where a dense or noisy scan can legitimately need several minutes per page; `0` means no limit. Skipped pages are not searchable — see [Performance → When a book is only partly read](/configuration/performance#when-a-book-is-only-partly-read). |
 
 ## Authentication
@@ -109,6 +123,7 @@ Image-only PDFs (scanned books with no embedded text) can be run through the bun
 | `CORS_ALLOWED_ORIGINS` | Comma-separated origins, e.g. `https://foundry.example.com`, whose web pages may call the API from the browser: a Foundry VTT module, a browser extension, a dashboard. Unset by default, which sends no CORS headers. Entries must be exact origins (`scheme://host[:port]`); a wildcard or a path is ignored with a warning. Server-side tools like Homepage don't need it. See [API → Calling the API from a browser](/api#calling-the-api-from-a-browser). |
 | `GUEST_ACCESS_ENABLED` | `true` or `false`. Pins guest invite codes on or off, overriding the in-app toggle (shown read-only). Off by default. See [Guest Access](/guide/guest-access). |
 | `SHARE_LINKS_ENABLED` | Set to `false` to turn [share links](/guide/sharing) off for the whole instance: every existing link stops working and the Share buttons disappear. The links are kept, so turning it back on restores them. On by default. Who may create links is set by role in Settings → Access & sharing and per user in Settings → People. |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | Default `30`. How many days a session survives without use before you must log in again. Every refresh resets the clock. |
 
 ## Security
 

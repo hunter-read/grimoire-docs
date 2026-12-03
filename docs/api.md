@@ -68,7 +68,7 @@ Each key has a name, an optional expiry (30, 90 or 365 days, or never), and a le
 | Statistics | `/api/stats`: library counts and totals |
 | Library | Scan status, start or cancel a rescan, clean up missing items, version and changelog |
 | Books | Books and their metadata, covers, pages and files |
-| Game systems | Game systems, their covers and book folders |
+| Game systems | Game systems, their covers, book folders and compendiums |
 | Search | Full-text search |
 | Tags | Create, rename, merge and delete tags, and list tagged items |
 | Lookup lists | Genres, system families, parent systems, licenses and dice/materials |
@@ -101,6 +101,7 @@ A few things are **never available to a key**: signing in, managing API keys, an
 - `PATCH /api/users/:id`: `password`, a changed `email` and any change of role. Converting a guest to a user: `password` and the `admin` role.
 - `PATCH /api/users/me/preferences`: a changed `email` or `allow_explicit`.
 - `PATCH /api/settings`: password sign-in, guest access, the login message, and every OIDC setting.
+- `PUT /api/codex/settings`: a changed `url`.
 - Approving an add-on's script, on install (`approve_script: true`) or afterwards (`script_approved: true`).
 
 Campaign and league responses never include a guest's invite code when the request uses a key.
@@ -120,7 +121,7 @@ Campaign and league responses never include a guest's invite code when the reque
 | `/.well-known/oauth-protected-resource/mcp` | GET | Protected resource metadata (RFC 9728). A `401` from `/mcp` points here in `WWW-Authenticate` |
 | `/.well-known/oauth-authorization-server` | GET | Authorization server metadata (RFC 8414) |
 | `/register` | POST | Dynamic client registration (RFC 7591). A redirect address must be `https` (or `http` on loopback) and, with `MCP_OAUTH_REDIRECT_HOSTS` set, on one of those hosts |
-| `/authorize` | GET, POST | Starts a sign-in (PKCE `S256` required) and sends the browser to the consent page |
+| `/authorize` | GET, POST | Starts a sign-in (PKCE `S256` required) and sends the browser to the consent page. It also sets a cookie for that request (`grimoire_oauth_<16 hex>`, `HttpOnly`, `SameSite=Lax`, 10 minutes; over https `Secure` with the `__Host-` prefix), so only the browser that started the sign-in can answer it |
 | `/token` | POST | Exchanges a code or renews tokens. Access tokens last an hour, refresh tokens 30 days from their last use; each renewal replaces both |
 | `/revoke` | POST | Revokes a grant by either of its tokens (RFC 7009) |
 
@@ -289,15 +290,29 @@ The older `show_stat_*` settings still work. Until an admin saves a layout, the 
 
 | Endpoint | Method | Auth | Description |
 |---|---|---|---|
-| `/api/systems` | GET | any | List all systems with book counts. `game_type=ttrpg` lists the role-playing systems in `books/`, `game_type=wargame` the [Armory](/guide/library-structure#armory)'s; both when omitted. Each system carries its `game_type`. A system inside a container the caller cannot see lists at the top level for them, with empty `parent_id`/`parent_name` |
+| `/api/systems` | GET | any | List all systems with book counts. `game_type=ttrpg` lists the role-playing systems in `books/`, `game_type=wargame` the [Armory](/guide/library-structure#armory)'s; both when omitted. `description_chars` cuts each `description` to that many characters (`0` leaves them out), which makes a large library's response much smaller. Each system carries its `game_type`. A system inside a container the caller cannot see lists at the top level for them, with empty `parent_id`/`parent_name` |
 | `/api/systems/:id` | GET | any | System detail + full book list. `include_books=false` returns the summary alone. For a caller who cannot see an enclosing container, `scope_path` and the books' `relative_path` leave out that container's folder |
 | `/api/systems/:id/books` | GET | any (not guest) | One page of the system's books matching the shelf filters. Query: filters, `category` + `folder` (one folder of the grouped shelf), `sort`, `order`, `limit`, `offset` |
 | `/api/systems/:id/book-groups` | GET | any (not guest) | Every category and subfolder holding matching books, with counts |
 | `/api/systems/:id/book-facets` | GET | any (not guest) | The tags, genres, product-code prefixes and categories on the shelf |
 | `/api/systems/:id/factions` | GET | any (not guest) | A wargame system's [factions](/guide/library-structure#factions): `{factions: [{id, name, parent_id, depth, book_count}]}`, parents before their sub-factions. Empty for a role-playing system |
 | `/api/systems/:id` | PATCH | gm/admin | Update metadata |
+| `/api/systems/:id` | DELETE | gm/admin | [Delete an empty system](/deployment/file-management#deleting-an-empty-system). `409` says what is left while it still holds a book, another system or a campaign |
 
 **PATCH fields:** `name`, `slug`, `description`, `publishers`, `character_builder_url`, `cover_image`, `cover_book_id`, `tags`, `genre`, `is_explicit`
+
+### Compendium
+
+A system's [compendium](/guide/compendium) is read from the content packs linked to it.
+
+| Endpoint | Method | Auth | Description |
+|---|---|---|---|
+| `/api/systems/:id/compendium` | GET | any | Linked `packs` (each with its licence and `attribution`) and `sheets`, the `content_types` with their entry counts, and `can_edit` |
+| `/api/systems/:id/compendium/links` | PUT | gm/admin | Body `{pack_ids?, sheet_ids?}` replaces either list; one left out is left alone. At most 50 links |
+| `/api/systems/:id/compendium/search` | GET | any | Search every type. Query: `q`, `content_type`, `limit` (max 50) |
+| `/api/systems/:id/compendium/:content_type` | GET | any | Browse one type: `search`, `filter[field]=value`, `sort`, `page`, `page_size`, as in the [content catalog](#content-catalog) |
+| `/api/systems/:id/compendium/:content_type/:entry_id` | GET | any | One entry. `origin` (a pack id, or `ruleset:<id>`) picks between entries sharing an id |
+| `/api/compendium/search` | GET | any | Search the compendium of every system you can see. Query: `q` (at least 2 characters), `system_id`, `limit` |
 
 ---
 
@@ -307,7 +322,8 @@ The older `show_stat_*` settings still work. Until an admin saves a layout, the 
 |---|---|---|---|
 | `/api/books` | GET | any | Paginated book list. Query: `system_id`, `category`, `limit` (max 500), `offset`, `sort` (`title` or `added_at`), `order` (`asc`/`desc`; `added_at` defaults to newest first), `added_since` (ISO-8601, UTC if no offset; one whose offset carries it past either end of the calendar in UTC is clamped to that end). Each book carries `added_at` - when it first appeared in the library, or `null` for items from the first import of a new install (and older rows with no date). Poll `sort=added_at&added_since=<last poll>` to find new additions. |
 | `/api/books/:id` | GET | any | Book detail. For a system the caller can't see, or a visible system inside a container they can't see, `relative_path` leaves out the hidden folders |
-| `/api/books/:id` | PATCH | gm/admin | Update book metadata. Changing `category` also moves the file into that category's folder, so a category can't contain `/`, `\`, `..`, a control character (a line break, a tab), a Unicode line or paragraph separator or an invisible format character (a zero-width space, a direction mark), start with a dot, be blank, or run past 100 characters or 255 bytes (`422`). Spaces around it are trimmed first. `language` is one of a fixed list, stored lowercase (`english`): any case, an ISO 639 code (`en`, `pt-BR`) or the language's own name (`Deutsch`) is stored as the language it names, and anything else as `""` (not set) rather than refused; longer than 200 characters is a `422` |
+| `/api/books/:id` | PATCH | gm/admin | Update book metadata. Changing `category` also moves the file into that category's folder, so a category can't contain `/`, `\`, `..`, a control character (a line break, a tab), a Unicode line or paragraph separator or an invisible format character (a zero-width space, a direction mark), start with a dot, be blank, or run past 100 characters or 255 bytes (`422`). Spaces around it are trimmed first. `language` is one of a fixed list, stored lowercase (`english`): any case, an ISO 639 code (`en`, `pt-BR`) or the language's own name (`Deutsch`) is stored as the language it names, and anything else as `""` (not set) rather than refused; longer than 200 characters is a `422`. Returns `{status, moved_to}`, where `moved_to` is the file's new library-relative path, or `null` when it did not move |
+| `/api/books/bulk` | POST | gm/admin | Bulk update. Body: `{items: [{id, ...PATCH fields}]}`. Returns `{updated, errors, moved}`; `moved` lists `{id, relative_path}` for every file a changed `category` moved |
 | `/api/books/:id/systems` | GET | any (not guest) | The other systems this book is linked onto, besides the one its folder gives it |
 | `/api/books/:id/systems` | POST | gm/admin | Show the book on another system's shelf too. Body: `{system_id}`. 400 for its own system, a version of a book, or across the library/armory divide |
 | `/api/books/:id/systems/:system_id` | DELETE | gm/admin | Take the book off that system's shelf. 404 when it was not linked there |
@@ -586,7 +602,7 @@ stale set load with what remains instead of failing.
 }
 ```
 
-`frequency` values: `weekly`, `biweekly`, `monthly`, `custom`. Days are 0 (Monday) – 6 (Sunday); duplicates are dropped, and a monthly schedule uses the first day. A time is `HH:MM` (`00:00`–`23:59`), `timezone` must name an IANA zone the server knows, `monthly_week` is `1`–`4` or `-1` for last, and `custom_dates` are at most 600 dates within ten years of today. A value outside these rules is `400`, naming the field. A schedule stored before these checks still reads: dates it cannot use are left out, and a bad time publishes all-day events.
+`frequency` values: `weekly`, `biweekly`, `monthly`, `rotation`, `custom`. A `rotation` schedule sends `rotation`, the weekdays of each week in a two- to four-week cycle (`[[4], [5]]` is Friday one week and Saturday the next; a week may be `[]`, but one day overall is needed), and `rotation_reference`, a `YYYY-MM-DD` date in the cycle's first week (default today); its stored `days` lists every day the weeks use. Days are 0 (Monday) – 6 (Sunday); duplicates are dropped, and a monthly schedule uses the first day. A time is `HH:MM` (`00:00`–`23:59`), `timezone` must name an IANA zone the server knows, `monthly_week` is `1`–`4` or `-1` for last, and `custom_dates` are at most 600 dates within ten years of today. A value outside these rules is `400`, naming the field. A schedule stored before these checks still reads: dates it cannot use are left out, and a bad time publishes all-day events.
 
 ### Availability
 
@@ -644,12 +660,12 @@ Sheets (schemas) and characters are stored **per user**, so any signed-in user �
 
 | Endpoint | Method | Auth | Description |
 |---|---|---|---|
-| `/api/characters/schemas` | GET | any | Installed sheets, each with a `character_count` |
+| `/api/characters/schemas` | GET | any | The sheets you can use, each with a `character_count`: your own, then the ones installed for everyone (`server_wide: true`) |
 | `/api/characters/schemas` | POST | any | Install a pasted sheet. Body: `{text}` (JSON or YAML, without YAML aliases, at most 512 KB and 100 levels deep) or `{document}`, plus optional `layout` and `styles`. 400 names the problem if it does not validate |
 | `/api/characters/schemas/browse` | GET | any | The community sheet catalogue, each marked `installed`. `errors` lists sources that could not be read; for anyone but an admin their details, `index_url` and `sources` are left empty, since the sources are server configuration |
-| `/api/characters/schemas/install/:sheet_id` | POST | any | Install a sheet from the catalogue |
+| `/api/characters/schemas/install/:sheet_id` | POST | any | Install a sheet from the catalogue. `server_wide=true` installs it for everyone (admin only), here and when pasting one |
 | `/api/characters/schemas/:schema_id` | GET | any | One sheet with its validated `document` |
-| `/api/characters/schemas/:schema_id` | DELETE | any | Uninstall a sheet. Characters built on it are kept |
+| `/api/characters/schemas/:schema_id` | DELETE | any | Uninstall your copy of a sheet. Characters built on it are kept. `server_wide=true` removes the copy installed for everyone (admin only) |
 
 ### Characters
 
@@ -770,12 +786,12 @@ Manage your [API keys](#api-keys), and answer MCP OAuth sign-ins. These need a l
 | `/api/api-keys` | GET | List your keys (never the key itself). Admins can add `?all=true` for everyone's. Each has a `kind`: `key`, or `app` for an MCP client you approved through OAuth, with its `client_name` and `redirect_host` |
 | `/api/api-keys/permissions` | GET | The permissions your role can grant, with descriptions and the levels each offers |
 | `/api/api-keys` | POST | Create a key. Body: `{name, permissions?, expires_at?}`, where `permissions` is `{permission: "none" \| "read" \| "write"}` and `"*"` means all permissions. Returns `{api_key, key}`: `key` is the full key, returned only here and by regenerate |
-| `/api/api-keys/:id` | PATCH | Rename your key or change its permissions or expiry (`expires_at: null` means never) |
+| `/api/api-keys/:id` | PATCH | Rename your key or app, or change its permissions or expiry (`expires_at: null` means never). An app keeps its `client_name` when renamed |
 | `/api/api-keys/:id/regenerate` | POST | Issue a new key with the same name and permissions. The old key stops working immediately. `409` for an app: revoke it instead |
 | `/api/api-keys/:id` | DELETE | Revoke your key or app. Admins can revoke anyone's. A revoked app can be approved again; to stop that, turn API keys off for the user |
-| `/api/oauth/requests/:request_id` | GET | MCP sign-in (`MCP_OAUTH_ENABLED`, else `404`): what a pending request asks for. `404` once it has expired (10 minutes) or been answered |
-| `/api/oauth/requests/:request_id/approve` | POST | Approve it as yourself. Body: `{permissions?}` as for a key; omitted is Read on everything your role can read. Returns `{redirect_to}` |
-| `/api/oauth/requests/:request_id/deny` | POST | Deny it. Returns `{redirect_to}` with `error=access_denied` |
+| `/api/oauth/requests/:request_id` | GET | MCP sign-in (`MCP_OAUTH_ENABLED`, else `404`): what a pending request asks for - `{client_name, redirect_host, redirect_uri, may_approve, default_permissions}`, where `may_approve` is false when you may not hold keys. `404` once it has expired (10 minutes) or been answered, or when this browser didn't start it (no matching cookie from `/authorize`) |
+| `/api/oauth/requests/:request_id/approve` | POST | Approve it as yourself. Body: `{permissions?}` as for a key; omitted is Read on everything your role can read. Returns `{redirect_to}`. The same `404`s as above |
+| `/api/oauth/requests/:request_id/deny` | POST | Deny it. Returns `{redirect_to}` with `error=access_denied`. The same `404`s as above |
 
 ---
 

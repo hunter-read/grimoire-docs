@@ -37,7 +37,7 @@ Scanned books are processed **page by page**, and progress is saved as it goes. 
 - **Disable OCR**: set `OCR_ENABLED=false` (or `OCR_CONCURRENCY=0`). Image-only PDFs are then left unindexed, the same as on the slim image.
 - **Slim image**: the `-slim` tags (e.g. `hunterreadca/grimoire:slim`, `:1.5.0-slim`) omit Tesseract for a smaller image. OCR is automatically disabled there and Grimoire degrades gracefully.
 - **Upgrading to OCR**: when OCR becomes available (upgrading from a slim image, or enabling it), previously image-only books are automatically queued for OCR on the next startup scan.
-- **Additional languages**: set `OCR_LANGUAGES` to a `+`-joined list of Tesseract language codes (e.g. `eng+deu+fra`). The extra languages' `.traineddata` files must be present in the image's tessdata directory. Mount a directory of `.traineddata` files over it (or point `TESSDATA_PREFIX` at a mounted directory) to add languages without rebuilding.
+- **Additional languages**: set `OCR_LANGUAGES` to a `+`-joined list of Tesseract language codes (e.g. `eng+deu+fra`; commas, semicolons and spaces work too). The extra languages' `.traineddata` files must be present in the image's tessdata directory. Mount a directory of `.traineddata` files over it (or point `TESSDATA_PREFIX` at a mounted directory) to add languages without rebuilding.
 
 ### Speeding it up
 
@@ -67,6 +67,8 @@ To recover them: raise `OCR_PAGE_TIMEOUT` (see above), restart, then re-read the
 PDFs are rendered page-by-page server-side as WebP images. Rendered pages are cached aggressively with `Cache-Control: max-age=31536000, immutable`, so repeat visits load instantly.
 
 Rendering happens on first access for each page. For large books, the first open may take a moment while the first few pages render.
+
+Pages are rendered in a separate process, so a damaged PDF that crashes the PDF library fails one page rather than stopping Grimoire. `RENDER_WORKERS` sets how many of these run (default `1`). With `RENDER_WORKERS=0`, Grimoire renders pages itself: that saves memory, and renders take turns with other requests so the app keeps answering, but a slow host stays more responsive with one render worker. See [Environment variables](/configuration/env-vars#page-rendering).
 
 ## Large libraries
 
@@ -98,6 +100,21 @@ Out of the box Grimoire runs one worker process and settles at roughly 250 MB on
 - **`PAGE_IDLE_RELEASE`** (default `300`) - how long reading has to stop before open books are closed and their memory released. The first page after that reopens the book, which is quick.
 - **`IDLE_RELEASE`** (default `600`) - how long the server has to go without a request before it hands unused memory back. A library scan and a busy stretch of browsing both leave Grimoire larger than it started; this, and the same clean-up at the end of every scan, bring it back down (measured after scanning a 2,500-file library: 355 MB before, 299 MB after).
 - **`OCR_CONCURRENCY`** - each parallel OCR job adds 50-250 MB while it runs (see [Speeding it up](#speeding-it-up)).
+
+### After a backup or a large upload
+
+`docker stats` and most dashboards also count the files Linux keeps in memory after they were read or written (the file cache). It is given back as soon as anything on the host needs memory, but it can make Grimoire look several gigabytes larger than it is.
+
+- **Backups** release what they touched as they run. On SQLite the database stays cached, since Grimoire reads it all the time.
+- **Uploads** are not released, because the scan reads each new file again straight away.
+
+To see how much is cache, compare `anon` (Grimoire itself) with `file` (the cache):
+
+```bash
+docker exec grimoire grep -E "^(anon|file) " /sys/fs/cgroup/memory.stat
+```
+
+To keep the cache bounded, give the container a memory limit, such as `mem_limit: 2g` in Compose.
 
 ### When nobody is using it
 

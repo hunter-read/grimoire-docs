@@ -56,6 +56,10 @@ Grants are only available for GMs. Admins already see everything, and players an
 
 A restricted book can still be linked into a campaign - the GM needs it - but it is always forced to **GM-only** visibility there, and cannot be made public or private to the players. If you restrict a book, system or folder that was already shared, its existing shares are demoted to GM-only for you.
 
+### Maps, tokens and audio from book folders
+
+With [book-folder media in the galleries](/guide/library-structure#maps-tokens-and-audio-kept-with-your-books) turned on, a map, token or track read from a folder under `books/` or `armory/` follows the restrictions of the shelf it sits on. A map image that is also a book follows that book exactly; a track or video follows its system, category and folder. Hidden items drop out of the galleries, favourites, tag pages and counts, and linking one into a campaign makes it GM-only. Files in `maps/`, `tokens/` and `audio/` themselves are not affected.
+
 ## Explicit content
 
 Each user account has an `allow_explicit` flag. Users with this disabled will not see game systems, books, or tokens marked as explicit. Admins can toggle this per-user; users can toggle it for their own account in **Settings → Preferences → Content Preferences**.

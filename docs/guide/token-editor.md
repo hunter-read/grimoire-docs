@@ -59,11 +59,27 @@ The result is always a PNG, so transparency is preserved.
 | **Send to a character** | The games you play in, one row per character | Becomes that character's VTT token, stored *separately* from their portrait — making a token never overwrites their artwork |
 | **Send to a campaign you GM** | GMs only, one row per campaign | Pick the campaign, then either **Set as a character token** (which lists just that campaign's characters) or a resource category, defaulting to the built-in **Tokens** group |
 
+In a **personal campaign** - one you run alone - the character list starts with **your own token**. You have no membership in a campaign you run, so that token is kept on the campaign itself, and your character sheet's portrait is never touched.
+
 The GM route lists campaigns rather than characters on purpose: running four games would otherwise bury the four campaigns under every player's character. Drilling into one campaign first keeps the character list to a single game's worth.
 
 You are only shown the paths that apply to you. A player with no campaign of their own never sees the GM route, and someone in no campaigns at all is told so rather than offered a destination the server would refuse. Setting your own character's things has always been something a player can do, so **players can make their own tokens** — this is not a GM-only feature.
 
 Opening the editor from a character's portrait is the exception: it already knows who the token is for, so the button simply sets that character's art.
+
+### Tokens on the campaign page
+
+Each player's token sits beside their art in the member list, and a personal campaign shows **Your token** on its Characters card. Click the token to download it for your VTT.
+
+Whoever may set it - the player themselves or the campaign owner, and only you for your own token in a personal campaign - also gets **Make a new token** and **Remove**, or **Make a token** while there is none. Making one from there opens the editor already bound to save it as that token, not as art.
+
+### Changing a token later
+
+Every token you save - to a character, to yourself in a personal campaign, or into a campaign's resources - keeps how it was made: the art, the frame and its colour, the background, the size, and where you placed and turned the art.
+
+**Edit token** (on a character's token, or the wand on a token in the resources list) opens the editor exactly as you left it, and saving writes the new version over the old. A token in the resources keeps its place, category and visibility. While editing one destination you can still **Send to a campaign** to save a copy somewhere else.
+
+Art from your device is kept with the token for this; art from your library is read from the library, and if it has gone since, the editor keeps the frame and colours and asks for new art. Tokens made before this, and tokens only ever downloaded, have nothing to reopen.
 
 ## Custom frames
 

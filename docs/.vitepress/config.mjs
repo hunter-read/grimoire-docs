@@ -54,6 +54,7 @@ export default defineConfig({
             { text: 'Campaigns', link: '/guide/campaigns' },
             { text: 'GM Screen', link: '/guide/gm-screen' },
             { text: 'Characters', link: '/guide/characters' },
+            { text: 'Compendium', link: '/guide/compendium' },
             { text: 'Armies & Leagues', link: '/guide/armies' },
             { text: 'Grimoire Codex DB', link: '/guide/codex' },
             { text: 'Community Add-ons', link: '/guide/addons' },

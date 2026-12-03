@@ -180,6 +180,7 @@ Grimoire will start indexing your library in the background. You can already bro
 **My PDFs are not showing up**
 - Double-check the volume path in `docker-compose.yml`: make sure it points to the right folder.
 - After adding new files, use **Rescan** in the Grimoire sidebar.
+- If a folder is a symbolic link and the file manager marks it **Broken link**, what it points to isn't mounted into the container. Add a volume for that folder at the path the link names - see [Symbolic links](/guide/library-structure#symbolic-links).
 
 **Windows: Docker says WSL 2 is not installed**
 - Open PowerShell as Administrator and run `wsl --install`, then restart.

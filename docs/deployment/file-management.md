@@ -79,9 +79,23 @@ re-derived from where it now lives.
 Changing a book's **category** in the metadata editor moves the file into the
 matching folder, creating it if needed. An existing folder wins over a new one:
 if your core books live in a folder called *Rulebooks*, a book re-categorised as
-*core* joins them rather than a second *Core* folder appearing beside it.
+*core* joins them rather than a second *Core* folder appearing beside it. A book
+already inside its new category's folder stays where it is, so one in
+`Maps/Some Series/` set to *Map* keeps its series folder.
 
 Changes made in the file manager apply immediately — no rescan needed.
+
+## Deleting an empty system
+
+A system you described or gave a cover stays behind with 0 books when its folder
+is moved or renamed outside Grimoire, since a scan never throws away your work. To
+remove it, open it, choose **Edit**, then **Delete system** at the foot of the editor.
+That frees its name for the system that replaced it.
+
+The button appears only while the system holds no books and no other systems, and a
+system a campaign is played in is refused until the campaign uses another one. GMs and
+admins can delete a system, but only an admin can delete a restricted one. A system
+whose folder is still in the library comes back, as a new system, on the next scan.
 
 ## Replacing a file
 
